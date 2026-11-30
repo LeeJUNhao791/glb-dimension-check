@@ -1,0 +1,27 @@
+{
+  "expected.json": {
+    "source_commit": "4b957e835e8285912211c14a5cb0deccfc616d8f",
+    "source_path": "examples/meshassert-ribbed-bracket/fixtures/expected.json",
+    "sha256": "a90ad58f9f031fc63a51bc6ef4e004cc3532d5f5ad6e344c7d511ff4d9955a8a"
+  },
+  "ribbed_bracket.py": {
+    "source_commit": "4b957e835e8285912211c14a5cb0deccfc616d8f",
+    "source_path": "examples/meshassert-ribbed-bracket/fixtures/ribbed_bracket.py",
+    "sha256": "e3f8f447d17ad1652ee066e14254149731a9aba2bd062d7be0d770afb2e6ecd1"
+  },
+  "ribbed_bracket.stl": {
+    "source_commit": "4b957e835e8285912211c14a5cb0deccfc616d8f",
+    "source_path": "examples/meshassert-ribbed-bracket/fixtures/ribbed_bracket.stl",
+    "sha256": "4e30e8254f6655a63cc0763a2304792a29007fc9feac5bd5f5838f0b8a7751f6"
+  },
+  "ribbed_bracket.glb": {
+    "source_commit": "4b957e835e8285912211c14a5cb0deccfc616d8f",
+    "source_path": "examples/meshassert-ribbed-bracket/fixtures/ribbed_bracket.glb",
+    "sha256": "f03e4ea258ee833b745003156564cd8f1314cef8c6813b56cb6271c1506580cb"
+  },
+  "ribbed_bracket_open.stl": {
+    "derived_from": "ribbed_bracket.stl",
+    "removed_source_facet_index": 0,
+    "sha256": "af21edb04072e9a56f201b1f8ba72d5aacafa99eb0b053a25d6ad7adb7d33197"
+  }
+}
