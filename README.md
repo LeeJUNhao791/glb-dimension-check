@@ -59,6 +59,9 @@ units. Both SVGs were downloaded from the browser. [Manufacturer drawing](https:
 
 ## Quick start
 
+For a public mechanical example with separate dimension and STL topology pull
+request checks, see the [RB-001 ribbed bracket](examples/meshassert-ribbed-bracket/README.md).
+
 Use Python 3.8 or newer. The script uses only the Python standard library.
 
 ```sh
