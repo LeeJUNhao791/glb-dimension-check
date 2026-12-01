@@ -46,6 +46,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 ## 命令行与离线检查
 
+如需查看分别运行尺寸检查与 STL 拓扑拉取请求门禁的公开机械零件示例，请参阅 [RB-001 加筋支架](examples/meshassert-ribbed-bracket/README.md)（英文）。
+
 在仓库根目录运行，使用 Python 3.8 或更新版本，无须安装第三方库。
 
 ```sh
