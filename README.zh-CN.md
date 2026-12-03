@@ -41,7 +41,7 @@ python -m http.server 8000 --bind 127.0.0.1
 
 **Download JSON** 导出的是含 `status`、`dimensions_mm`、`expected_mm`、`deviation_mm` 和 `tolerance_mm` 的检查报告；失败时还包含 `diagnosis`。报告含有预期尺寸文件不接受的字段，不能直接作为 `expected.json` 重新导入。若要复用参考尺寸，只保留上面模板中的两个字段。
 
-**Download SVG** 导出便于分享的验收卡。卡片对数值作显示格式化，判定使用未格式化的数值；接近容差边界时请查看 JSON 中的偏差和 `status`，不要根据卡片显示的小数位重新判定。float32 顶点和导出变换可能带来微小数值误差，应根据交付要求设置容差。
+**Download SVG** 导出便于分享的验收卡（命令行使用 `--svg PATH` 导出）。卡片与 JSON 使用同一份报告，展示 X/Y/Z 轴的实测值、预期值、带符号偏差及结果；仅测量模式下，预期值与偏差栏显示为破折号 `—`。卡片对数值作显示格式化，判定使用未格式化的数值；接近容差边界时请查看 JSON 中的偏差和 `status`，不要根据卡片显示的小数位重新判定。float32 顶点和导出变换可能带来微小数值误差，应根据交付要求设置容差。
 
 
 ## 命令行与离线检查
@@ -58,17 +58,51 @@ python scripts/check_glb.py examples/measure-only.glb
 
 第一条命令通过并返回 `0`。第二条命令报告 1000 倍的尺寸错误并返回 `1`，同时生成 `scale-error.svg`。第三条命令只测量尺寸并返回 `0`。输入或写入错误返回 `2`。
 
-`--expect` 可与 `--svg` 一起使用，但不能同时传入 `--expected-mm` 或 `--tolerance-mm`。未使用 `--expect` 时，可用 `--tolerance-mm 0.2` 等参数指定容差。JSON 报告输出到标准输出，错误输出到标准错误；尺寸不符仍会生成指定的 SVG。每条命令应分别运行，并检查其退出码。
+`--expected-mm X Y Z` 按场景轴顺序传入，`--tolerance-mm` 默认为每轴 `0.1 mm`。`--expect` 可与 `--svg` 一起使用，但不能同时传入 `--expected-mm` 或 `--tolerance-mm`。未使用 `--expect` 时，可用 `--tolerance-mm 0.2` 等参数指定容差。JSON 报告输出到标准输出（含实测尺寸、预期尺寸与带符号毫米偏差），错误输出到标准错误；尺寸不符仍会生成指定的 SVG。每条命令应分别运行，并检查其退出码。
 
 ## 检查自己的模型
 
-先测量 GLB，再把图纸尺寸映射到 GLB 的 X、Y、Z 轴。导出时的坐标转换会影响轴顺序，模型旋转也会改变沿三轴测得的包围盒。Hammond 1590B 外壳以 `112.4 × 60.5 × 31.0 mm`（GLB X/Y/Z）进行检查。
+先测量 GLB，再把图纸尺寸映射到 GLB 的 X、Y、Z 轴。导出时的坐标转换会影响轴顺序，模型旋转也会改变沿三轴测得的包围盒。例如我们实测 Hammond 1590B 外壳在 STEP 中 X/Y/Z 为 `112.4/31.0/60.5 mm`，导出为 Y 向上的 GLB 后为 `112.4/60.5/31.0 mm`；该导出以默认 `0.1 mm` 容差执行 `--expected-mm 112.4 60.5 31.0` 通过检查。Hammond 1590B 外壳以 `112.4 × 60.5 × 31.0 mm`（GLB X/Y/Z）进行检查。
 
 [Hammond 原厂图纸](https://www.hammfg.com/files/parts/pdf/1590B.pdf) · [正常导出 PASS](examples/hammond-1590b-pass.svg) · [1000 倍比例 FAIL](examples/hammond-1590b-1000x-fail.svg)
 
-失败报告的 `diagnosis.type` 可帮助排查：`unit_scale` 提示三轴共同接近 1000 或 0.001 倍；`axis_permutation` 表示另一种参考轴顺序可通过；`axis_mismatch` 指向仍需核对的轴。提示不会改变原始 X/Y/Z 顺序，也不会自动修复模型。
+## 排查尺寸不符
 
-支持使用单个内嵌二进制缓冲区和标准 float32 顶点的静态 GLB 2.0。动画、蒙皮、变形目标以及压缩或量化几何超出当前范围。使用 STEP、FBX、OBJ、STL 或分离式 `.gltf` 时，先导出静态 GLB，再核对轴顺序和导出单位。
+失败报告包含 `diagnosis` 对象，其中列出 `out_of_tolerance_axes` 与以下三种 `diagnosis.type` 之一。检查始终使用原始 X/Y/Z 顺序，提示不会改变原始轴顺序，也不会自动修复模型。
+
+| 类型 | 排查要点 |
+| --- | --- |
+| `unit_scale` | 三轴的实测值与预期值之比均在 `1000` 或 `0.001` 的 `1%` 范围内（报告同时提供 `scale_factor`）。请检查导出单位是米还是毫米。 |
+| `axis_permutation` | 将预期尺寸换一种轴顺序后可落在容差内。`axis_mapping` 会将每个实测轴映射到对应的预期轴。请检查模型朝向与输入轴顺序。 |
+| `axis_mismatch` | 请核对列出的超差轴（`out_of_tolerance_axes`）及其带符号偏差（`deviation_mm`）。仅单轴超差时固定使用该类型。 |
+
+```sh
+python scripts/check_glb.py examples/1000x-too-large.glb --expected-mm 120 80 40
+python scripts/check_glb.py examples/correct.glb --expected-mm 80 120 40
+python scripts/check_glb.py examples/correct.glb --expected-mm 110 80 40
+```
+
+## 三个可复现示例
+
+```sh
+python scripts/check_glb.py examples/correct.glb --expected-mm 120 80 40
+python scripts/check_glb.py examples/1000x-too-large.glb --expected-mm 120 80 40
+python scripts/check_glb.py examples/measure-only.glb
+```
+
+| 示例 | 预期结果 |
+| --- | --- |
+| [correct.glb](examples/correct.glb) | `pass`。约 `120 × 80 × 40 mm`。 |
+| [1000x-too-large.glb](examples/1000x-too-large.glb) | `fail`。父节点缩放为 `1000` 时，测得约 `120,000 × 80,000 × 40,000 mm`。 |
+| [measure-only.glb](examples/measure-only.glb) | `measured`。旋转后的三角形测得约 `141.421 × 70.711 × 40 mm`。位置缓冲区中未被引用的顶点不会影响结果。 |
+
+可使用 `python examples/generate.py` 重新生成随附的示例 GLB 文件，并使用 `python -B -m unittest discover -s tests -v` 运行 CLI 测试。
+
+## 支持的输入
+
+支持使用单个内嵌二进制缓冲区和标准 float32 顶点的静态 GLB 2.0。脚本会读取默认场景，若文件未指定默认场景则读取第一个场景；应用父子节点变换（包括 `matrix` 与 `translation`/`rotation`/`scale`），并测量场景实际引用网格顶点在世界坐标轴上的范围。模型旋转后测得的包围盒包络可能与图纸标注尺寸不同。单位换算遵循 [glTF 2.0 规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units)（将米换算为毫米）。
+
+即使声明为必需扩展，包含 `KHR_materials_unlit` 扩展的静态 GLB 仍可正常测量。动画、蒙皮、变形目标、压缩或量化几何，以及其他必需的 glTF 扩展均超出当前版本范围。使用 STEP、FBX、OBJ、STL 或分离式 `.gltf` 时，先导出静态 GLB，再核对轴顺序和导出单位。
 
 ## 运行测试
 
